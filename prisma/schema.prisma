@@ -1,0 +1,176 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ma/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String     @id @default(cuid())
+  email             String     @unique
+  password          String
+  fullName          String
+  phone             String?
+  city              String?
+  state             String?
+  role              String     @default("worker")
+  profileImage      String?
+  bio               String?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  certificates      Certificate[]
+  applications      JobApplication[]
+  resumeRequests    ResumeRequest[]
+  aiChats           AIChatMessage[]
+  notifications     Notification[]
+}
+
+model Certificate {
+  id                String     @id @default(cuid())
+  userId            String
+  user              User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  certificateName   String
+  issuer            String?
+  issueDate         DateTime?
+  expirationDate    DateTime?
+  certificateImage  String?
+  certificatePDF    String?
+  certificateType   String     @default("NR") // NR, Course, Recycling, etc
+  status            String     @default("valid") // valid, expiring, expired
+  
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  @@index([userId])
+  @@index([expirationDate])
+}
+
+model Job {
+  id                String     @id @default(cuid())
+  
+  title             String
+  description       String
+  company           String
+  salary            Float?
+  city              String
+  state             String
+  region            String?
+  requirements      String[] // Array of requirements
+  employmentType    String     @default("CLT") // CLT, PJ, Temporary
+  experienceLevel   String     @default("intermediary") // junior, intermediary, senior
+  
+  companyImage      String?
+  isActive          Boolean    @default(true)
+  
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+  
+  applications      JobApplication[]
+
+  @@index([city])
+  @@index([state])
+  @@index([isActive])
+}
+
+model JobApplication {
+  id                String     @id @default(cuid())
+  userId            String
+  user              User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  jobId             String
+  job               Job        @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  
+  status            String     @default("applied") // applied, interview, rejected, hired
+  appliedAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  @@index([userId])
+  @@index([jobId])
+  @@unique([userId, jobId])
+}
+
+model Course {
+  id                String     @id @default(cuid())
+  
+  title             String
+  description       String
+  provider          String     @default("Tranship")
+  price             Float
+  duration          Int        // in hours
+  level             String     @default("intermediary")
+  category          String     // "Segurança", "Operacional", "Gestão", etc
+  
+  image             String?
+  kiwifyLink        String?
+  isActive          Boolean    @default(true)
+  
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  @@index([provider])
+  @@index([category])
+}
+
+model ResumeRequest {
+  id                String     @id @default(cuid())
+  userId            String
+  user              User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  fullName          String
+  email             String
+  phone             String
+  city              String
+  state             String
+  
+  summary           String?
+  skills            String[]
+  experience        String? // JSON string with work history
+  education         String? // JSON string with education
+  
+  generatedResume   String? // URL to PDF
+  generatedAt       DateTime?
+  
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  @@index([userId])
+}
+
+model AIChatMessage {
+  id                String     @id @default(cuid())
+  userId            String
+  user              User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  message           String
+  response          String?
+  context           String? // JSON context about user profile
+  
+  createdAt         DateTime   @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model Notification {
+  id                String     @id @default(cuid())
+  userId            String
+  user              User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  title             String
+  message           String
+  type              String     // "certificate_expiring", "new_job", "course_promotion"
+  relatedId         String? // ID of related certificate, job, or course
+  isRead            Boolean    @default(false)
+  
+  createdAt         DateTime   @default(now())
+
+  @@index([userId])
+  @@index([isRead])
+}
